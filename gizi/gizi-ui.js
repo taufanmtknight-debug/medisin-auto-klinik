@@ -1,7 +1,7 @@
-// Potongan UI STATUS GIZI ANAK; disisipkan build ke dalam IIFE userscript (memakai pasienAktif, escapePreviewHtml, parseWeightKg).
+// Potongan UI STATUS GIZI ANAK (v0.12.1: + baris IDAI/CDC 2000); disisipkan build ke dalam IIFE userscript (memakai pasienAktif, escapePreviewHtml, parseWeightKg).
   // ===== STATUS GIZI ANAK (v0.12.0) — HANYA MENAMPILKAN di Paket Resep, tidak mengisi/menyimpan =====
   let akgEngine = null;
-  const akgE = () => akgEngine || (akgEngine = createGiziEngine(GIZI_WHO_DATA, GIZI_RULES));
+  const akgE = () => akgEngine || (akgEngine = createGiziEngine(GIZI_WHO_DATA, GIZI_RULES, GIZI_CDC_DATA));
   const akgState = {}; // isian manual JK/TB per halaman kunjungan, hanya di memori
 
   function akgParseTgl(v) {
@@ -64,6 +64,7 @@
     .akg-info .akg-chip{background:#e0f2fe!important;color:#075985!important;}
     .akg-flag{color:#b91c1c!important;font-weight:700!important;font-size:11px!important;}
     .akg-note{margin-top:4px!important;color:#64748b!important;font-size:10.5px!important;}
+    .akg-sub{margin-top:5px!important;padding-top:4px!important;border-top:1px dashed #cbd5e1!important;font-weight:700!important;color:#334155!important;font-size:11px!important;}
     .akg-utama{font-size:10px!important;color:#0369a1!important;font-weight:700!important;}`;
     document.head.appendChild(st);
   }
@@ -96,7 +97,7 @@
       const pbtb = Math.floor(ageDays + 0.5) < GIZI_RULES.batas_pb_tb_hari ? "PB" : "TB";
       el.style.display = "";
       el.innerHTML = `<div class="akg">
-        <div class="akg-head"><span>📏 Status gizi anak</span><span class="akg-src">WHO 2006/2007 · Permenkes 2/2020</span></div>
+        <div class="akg-head"><span>📏 Status gizi anak</span><span class="akg-src">Permenkes 2/2020 (WHO) + IDAI</span></div>
         <div class="akg-inp">
           <label>JK <select data-akg="sex"><option value="">?</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
           <label>${pbtb} <input data-akg="tb" type="number" min="30" max="230" step="0.1" inputmode="decimal" placeholder="—"> cm</label>
@@ -126,6 +127,18 @@
                 (i.catatan ? `<span class="akg-z">${escapePreviewHtml(i.catatan)}</span>` : "") +
                 "</div>",
             );
+          const idaiRows = (r.idai || []).map(
+            (i) =>
+              `<div class="akg-row akg-${i.level}"><b>${escapePreviewHtml(i.key === "WATERLOW" ? "BB/TB" : "IMT/U")}</b><span class="akg-z">` +
+              (i.key === "WATERLOW" ? `${i.persen}% BBI` : `P${i.persentil}`) +
+              `</span><span class="akg-chip">${escapePreviewHtml(i.kategori)}</span>` +
+              (i.utama ? '<span class="akg-utama">utama</span>' : "") +
+              (i.key === "WATERLOW" ? `<span class="akg-z">BB ideal ${i.bbIdeal} kg${i.lewat ? " (TB ≥ dewasa)" : ""}</span>` : "") +
+              (i.catatan ? `<span class="akg-z">${escapePreviewHtml(i.catatan)}</span>` : "") +
+              "</div>",
+          );
+          if (rows.length) rows.unshift('<div class="akg-sub" style="margin-top:0!important;padding-top:0!important;border-top:0!important">Permenkes 2/2020 (WHO)</div>');
+          if (idaiRows.length) rows.push('<div class="akg-sub">IDAI (CDC 2000)</div>', ...idaiRows);
           const miss = r.kurang.length ? `Isi ${r.kurang.join(", ")} untuk hitung lengkap.` : "";
           resEl.innerHTML = rows.join("") || `<div class="akg-z">${escapePreviewHtml(miss || "Belum bisa dihitung (di luar rentang tabel WHO).")}</div>`;
           noteEl.textContent = [rows.length ? miss : "", `${ageNote}; ${pbtb === "PB" ? "PB diukur berbaring (<2 th)" : "TB diukur berdiri"}. Hanya info, tidak disimpan.`]

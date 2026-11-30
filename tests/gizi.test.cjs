@@ -6,9 +6,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 const DATA = require("../gizi/gizi-who-data.js");
 const RULES = require("../gizi/gizi-rules.js");
+const CDC = require("../gizi/gizi-cdc-data.js");
 const createGiziEngine = require("../gizi/gizi-engine.js");
 
-const E = createGiziEngine(DATA, RULES);
+const E = createGiziEngine(DATA, RULES, CDC);
 const bln = (m) => m * 30.4375;
 const th = (y) => y * 365.25;
 const T = (key, sex) => {
@@ -193,6 +194,7 @@ test("readGiziPasien membaca JK, TB, tanggal lahir dari store (tanpa DOM)", () =
     createGiziEngine,
     GIZI_WHO_DATA: DATA,
     GIZI_RULES: RULES,
+    GIZI_CDC_DATA: CDC,
     pasienAktif: () => ({ umur: "1 tahun 2 bulan", tinggi_badan: "76", berat_badan: "9", jeniskelamin: "Perempuan", tgl_lahir: "2025-09-30", tgl_kunjungan: "2026-11-30" }),
   };
   vm.createContext(ctx);
@@ -206,9 +208,76 @@ test("readGiziPasien membaca JK, TB, tanggal lahir dari store (tanpa DOM)", () =
 
 test("userscript memuat tabel, aturan, mesin & UI gizi apa adanya (build sinkron) + kotak di Paket Resep", () => {
   const source = fs.readFileSync(path.join(__dirname, "../Medisin_AUTO_KLINIK.user.js"), "utf8");
-  for (const f of ["gizi-who-data.js", "gizi-rules.js", "gizi-engine.js", "gizi-ui.js"])
+  for (const f of ["gizi-who-data.js", "gizi-cdc-data.js", "gizi-rules.js", "gizi-engine.js", "gizi-ui.js"])
     assert.ok(source.includes(fs.readFileSync(path.join(__dirname, "../gizi", f), "utf8")), `${f} tidak sama dengan isi userscript; jalankan build`);
   assert.match(source, /<div id="ak-medgroup-gizi"><\/div>/);
   assert.match(source, /renderGiziBox\(shade\.querySelector\("#ak-medgroup-gizi"\)/);
   assert.match(source, /weight\?\.addEventListener\("input", \(\) => giziRefresh\(\)\)/);
+});
+
+// ---- v0.12.1: pelengkap IDAI ANP 2011 (CDC 2000) ----
+const cdcCsvP = (sex, col) => {
+  // Nilai persentil dari tabel CDC tidak disimpan; uji pakai rumus LMS terbalik di umur tabel.
+  const t = CDC.bmi[sex];
+  return { age: t.age.split(",").map(Number), l: t.l.split(",").map(Number), m: t.m.split(",").map(Number), s: t.s.split(",").map(Number) };
+};
+
+test("IDAI/CDC: tabel CDC 2000 lengkap (24–240 bln) dan median TB/BB masuk akal", () => {
+  for (const k of ["bmi", "tb", "bb"])
+    for (const sx of ["L", "P"]) {
+      const a = CDC[k][sx].age.split(",").map(Number);
+      assert.equal(a[0], 24, `${k} ${sx}`);
+      assert.ok(a[a.length - 1] >= 240, `${k} ${sx}`);
+      assert.equal(CDC[k][sx].m.split(",").length, a.length);
+    }
+  // TB median = TB pasien -> % BB ideal 100 bila BB = median BB pada umur yang sama
+  const tb = CDC.tb.L, bb = CDC.bb.L;
+  const i = tb.age.split(",").map(Number).indexOf(120.5);
+  const tbM = Number(tb.m.split(",")[i]), bbM = Number(bb.m.split(",")[i]);
+  const r = E.idai({ sex: "L", ageDays: bln(120.5), bbKg: bbM, tbCm: tbM });
+  assert.equal(r.items[0].key, "WATERLOW");
+  assert.equal(r.items[0].persen, 100);
+  assert.equal(r.items[0].kategori, "Normal");
+});
+
+test("IDAI/CDC: IMT persentil dari LMS CDC (P85/P95 tepat di batas)", () => {
+  const t = cdcCsvP("P");
+  const j = t.age.indexOf(144.5);
+  const at = (z) => t.m[j] * Math.pow(1 + t.l[j] * t.s[j] * z, 1 / t.l[j]);
+  const z85 = 1.0364334, z95 = 1.6448536, z96 = 1.7506861;
+  const tb = 150, kg = (imt) => imt * 1.5 * 1.5;
+  assert.equal(E.imtCdc("P", 144.5, kg(at(0)), tb).persentil, 50);
+  assert.equal(E.imtCdc("P", 144.5, kg(at(z85 - 0.01)), tb).kategori, "Tidak gizi lebih");
+  assert.equal(E.imtCdc("P", 144.5, kg(at(z85 + 0.01)), tb).kategori, "Overweight");
+  assert.equal(E.imtCdc("P", 144.5, kg(at(z95 - 0.01)), tb).kategori, "Overweight");
+  assert.equal(E.imtCdc("P", 144.5, kg(at(z96)), tb).kategori, "Obesitas");
+});
+
+test("IDAI/CDC: kategori Waterlow dan algoritme (IMT bila >110%; balita 2–5 th bila BB/TB WHO > +1)", () => {
+  const k = (v) => E.idai({ sex: "L", ageDays: bln(120.5), bbKg: v, tbCm: 0 });
+  const W = RULES.idai.waterlow.batas;
+  const pick = (p) => W.find((b) => (b.lt != null && p < b.lt) || (b.le != null && p <= b.le) || (b.lt == null && b.le == null)).kategori;
+  assert.equal(pick(69.9), "Gizi buruk");
+  assert.equal(pick(70), "Gizi kurang");
+  assert.equal(pick(90), "Gizi kurang");
+  assert.equal(pick(90.1), "Normal");
+  assert.equal(pick(110), "Normal");
+  assert.equal(pick(110.1), "Overweight");
+  assert.equal(pick(120), "Overweight");
+  assert.equal(pick(120.1), "Obesitas");
+  assert.equal(k(30).items.length, 0, "tanpa TB tidak dihitung");
+  // 10 th, TB 138 cm: BB 30 -> normal, tanpa IMT; BB 40 -> >110% -> IMT CDC jadi penentu
+  const a = E.assess({ sex: "L", ageDays: th(10), bbKg: 30, tbCm: 138 });
+  assert.deepEqual(a.idai.map((i) => i.key), ["WATERLOW"]);
+  const b = E.assess({ sex: "L", ageDays: th(10), bbKg: 40, tbCm: 138 });
+  assert.deepEqual(b.idai.map((i) => i.key), ["WATERLOW", "IMT_CDC"]);
+  assert.equal(b.idai[1].utama, true);
+  assert.equal(b.idai[0].kategori, "Potensi gizi lebih");
+  // Balita 3 th: BB/TB WHO normal -> tidak ada baris IDAI; gemuk -> IMT CDC
+  assert.equal(E.assess({ sex: "P", ageDays: th(3), bbKg: 14, tbCm: 95 }).idai.length, 0);
+  assert.deepEqual(E.assess({ sex: "P", ageDays: th(3), bbKg: 18, tbCm: 95 }).idai.map((i) => i.key), ["IMT_CDC"]);
+  // < 2 th tidak memakai CDC
+  assert.equal(E.assess({ sex: "P", ageDays: 500, bbKg: 14, tbCm: 75 }).idai.length, 0);
+  // Tanpa tabel CDC mesin tetap jalan (hanya WHO)
+  assert.deepEqual(createGiziEngine(DATA, RULES).assess({ sex: "L", ageDays: th(10), bbKg: 40, tbCm: 138 }).idai, []);
 });

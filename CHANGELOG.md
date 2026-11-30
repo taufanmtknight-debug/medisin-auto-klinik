@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.12.1 — 2026-11-30
+
+- Status gizi anak: ditambah baris **IDAI (CDC 2000)** sesuai Rekomendasi IDAI Asuhan Nutrisi Pediatrik 2011 (pilihan acuan diserahkan dokter ke Claude). Anak >5–18 th: BB/TB **% BB ideal** (Waterlow; <70 gizi buruk, 70–90 gizi kurang, >90–110 normal, >110–120 overweight, >120 obesitas; BB ideal = median BB CDC pada umur-tinggi). Bila >110% → **IMT/U CDC 2000** jadi penentu (>P85–P95 overweight, >P95 obesitas). Anak 2–5 th: IMT/U CDC bila BB/TB WHO > +1 SD.
+- Baris Permenkes 2/2020 (WHO) tetap ada; keduanya tampil berdampingan. Tabel LMS resmi CDC di `gizi/gizi-cdc-data.js`.
+
 ## v0.12.0 — 2026-11-30
 
 - **Status gizi anak di Paket Resep** (permintaan dokter): bila pasien < 18 tahun, kotak "📏 Status gizi anak" muncul otomatis di bagian Pasien. Dihitung dari BB (kolom BB Paket Resep), PB/TB (`tinggi_badan`), umur (tanggal lahir; bila tidak terbaca, perkiraan dari umur identitas) dan jenis kelamin. JK/TB bisa diisi/diubah di kotak (hanya di memori, tidak disimpan). Ikut berubah saat BB diubah.

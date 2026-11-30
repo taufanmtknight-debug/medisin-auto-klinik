@@ -1,11 +1,25 @@
-# Status gizi anak — kesepakatan yang dipakai AUTO KLINIK (v0.12.0)
+# Status gizi anak — kesepakatan yang dipakai AUTO KLINIK (v0.12.1)
 
 Tanggal verifikasi: 2026-11-30.
 
 ## Acuan
 - **Kurva**: WHO Child Growth Standards 2006 untuk 0–60 bulan; WHO Growth Reference 2007 untuk >5–18 tahun. Tabel LMS dan rumus diambil dari paket R resmi WHO `anthro` 1.1.0 dan `anthroplus` 1.1.0.
 - **Kategori & ambang**: Permenkes RI No. 2 Tahun 2020 tentang Standar Antropometri Anak (Pasal 4 + Lampiran). Permenkes ini memakai kurva WHO di atas, jadi standar nasional dan internasional sama.
-- **Catatan IDAI**: sebagian rekomendasi IDAI memakai CDC 2000 untuk anak >5 tahun. AUTO KLINIK memakai WHO 2007 (sesuai Permenkes). Bila dokter ingin CDC 2000, perlu diputuskan dokter.
+- **Pelengkap IDAI** (v0.12.1): Rekomendasi IDAI Asuhan Nutrisi Pediatrik 2011 (UKK Nutrisi & Penyakit Metabolik; idai.or.id) memakai WHO 2006 untuk 0–5 tahun dan **CDC 2000 untuk >5–18 tahun**, dengan alasan WHO 2007 tidak punya grafik BB/TB. Karena itu yang dipakai spesialis anak, hasil IDAI ditampilkan berdampingan dengan Permenkes.
+
+## Mengapa dua acuan
+- Permenkes 2/2020 (WHO) lebih baru, berlaku nasional, dipakai Puskesmas/BPJS/SATUSEHAT, dan merupakan rekomendasi WHO internasional → dipakai untuk pencatatan resmi.
+- IDAI ANP 2011 (CDC 2000) dipakai spesialis anak di praktik/rumah sakit untuk anak >5 tahun, terutama % BB ideal dan obesitas (IMT persentil 95) → berguna untuk tata laksana dan rujukan ke Sp.A.
+- Untuk 0–5 tahun keduanya sama-sama WHO 2006; IDAI hanya menambah IMT/U CDC untuk gizi lebih umur 2–5 tahun.
+
+## Kriteria IDAI (CDC 2000)
+| Umur | Penilaian | Kategori |
+|---|---|---|
+| >5–18 th | BB/TB % BB ideal (Waterlow) | < 70% gizi buruk · 70–90% gizi kurang · > 90–110% normal · > 110–120% overweight · > 120% obesitas |
+| >5–18 th, bila > 110% | IMT/U CDC 2000 (penentu gizi lebih) | ≤ P85 tidak gizi lebih · > P85–P95 overweight · > P95 obesitas |
+| 2–5 th, bila BB/TB WHO > +1 SD | IMT/U CDC 2000 | sama |
+
+BB ideal = median BB CDC 2000 pada umur ketika TB anak sama dengan median TB CDC 2000 (umur-tinggi).
 
 ## Indeks yang ditampilkan
 | Umur | Indeks | Kategori (z-score) |
