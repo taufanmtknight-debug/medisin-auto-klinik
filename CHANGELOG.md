@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.12.0 — 2026-11-30
+
+- **Status gizi anak di Paket Resep** (permintaan dokter): bila pasien < 18 tahun, kotak "📏 Status gizi anak" muncul otomatis di bagian Pasien. Dihitung dari BB (kolom BB Paket Resep), PB/TB (`tinggi_badan`), umur (tanggal lahir; bila tidak terbaca, perkiraan dari umur identitas) dan jenis kelamin. JK/TB bisa diisi/diubah di kotak (hanya di memori, tidak disimpan). Ikut berubah saat BB diubah.
+- Kesepakatan: kurva **WHO 2006 (0–60 bln) & WHO 2007 (>5–18 th)**, kategori & ambang **Permenkes 2/2020**. Balita: BB/PB·BB/TB (utama: gizi buruk/kurang/baik/berisiko gizi lebih/gizi lebih/obesitas), PB/U·TB/U (sangat pendek/pendek/normal/tinggi), BB/U, IMT/U. Anak >5 th: IMT/U (utama: gizi buruk/kurang/baik/lebih/obesitas) dan TB/U. Nilai tidak masuk akal (flag WHO) ditandai "cek ulang ukuran/input".
+- Rumus z-score mengikuti paket resmi WHO anthro/anthroplus (tabel LMS harian lengkap, koreksi di luar ±3 SD). Diuji terhadap contoh uji resmi WHO dan 1.843 nilai rujukan WHO 2007 (selisih ≤ 0,01).
+- File: tabel `gizi/gizi-who-data.js` (dibuat dari paket WHO), aturan `gizi/gizi-rules.js`, mesin `gizi/gizi-engine.js`, tampilan `gizi/gizi-ui.js`. Hanya menampilkan; tidak mengisi/menyimpan/memanggil API.
+
 ## v0.11.0 — 2026-11-27
 
 - **Kunci otomatis 7 jam** (permintaan dokter): di tiap perangkat, AUTO KLINIK terkunci sendiri 7 jam setelah mulai dipakai. Jam mulai dicatat saat script pertama jalan setelah versi ini dipasang/diaktifkan, dan diulang setiap kali dibuka dengan **PIN** (7 jam baru). Jam kunci tampil di menu ("Terkunci otomatis pukul …"). Dicek tiap 30 detik; saat habis, tombol menjadi abu-abu bergembok dan laporan perangkat dikirim.
