@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.3 — 2026-12-03
+
+- Racikan Acyclovir anak: **dosis paling minimal** (permintaan dokter). Tablet = bulat ke bawah dari 20 mg/kg × BB terendah rentang (tidak pernah >20 mg/kg), lalu dibatasi dosis menurut umur bila lebih kecil: **2–5 th maks 400 mg/dosis, 6–11 th maks 800 mg/dosis** (HSE Chickenpox guideline v2.1/BNFc), tetap 4x sehari 5 hari = 20 bungkus. Contoh 27,7 kg umur 4 th 11 bln: 20 tablet / 20 bungkus = 400 mg (1 tablet per bungkus).
+
 ## v0.12.2 — 2026-12-03
 
 - **Racikan Acyclovir — Anak (BB)** (permintaan dokter, kasus varisela): BPJS -- ACYCLOVIR 400 MG, 20 mg/kg/dosis (rentang 15–22, maks 800 mg/dosis), **4x sehari 5 hari = 20 bungkus** (jumlah bungkus tetap), umur ≥ 2 th, BB 10–40 kg. Contoh 27,7 kg: 26 tablet / 20 bungkus = 520 mg/bungkus. Acuan: AAFP (AAP) & monograf Aciclovir PCH WA.

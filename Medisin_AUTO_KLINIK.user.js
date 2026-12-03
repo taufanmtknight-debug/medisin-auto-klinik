@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Medisin - AUTO KLINIK
 // @namespace    medisin-auto-klinik
-// @version      0.12.2
+// @version      0.12.3
 // @description  AUTO KLINIK untuk app.medisin.id — RESUME + DIAGNOSIS + RESEP, Resume, Paket Resep Golongan. Hanya mengisi; tidak pernah menekan SIMPAN/SUBMIT.
 // @author       taufanmtknight-debug
 // @match        https://app.medisin.id/*
@@ -37,7 +37,7 @@
 
   // Versi diambil dari header (GM_info) agar label launcher tidak pernah beda
   // dengan @version. Nilai cadangan WAJIB sama dengan @version (dicek oleh test).
-  const SCRIPT_VERSION_FALLBACK = "0.12.2";
+  const SCRIPT_VERSION_FALLBACK = "0.12.3";
   const VERSION =
     (typeof GM_info !== "undefined" && GM_info?.script?.version) ||
     SCRIPT_VERSION_FALLBACK;
@@ -380,7 +380,9 @@
     RANITIDINE_HCL: { mg: 150, perKg: 1.5, lo: 1.2, hi: 2, maxDose: 150, text: "1,5 mg/kg/dosis 2x sehari" },
     // v0.12.2 (permintaan dokter): acyclovir varisela 20 mg/kg/dosis 4x sehari 5 hari, maks 800 mg/dosis
     // (AAFP/AAP; monograf Aciclovir PCH WA). Tablet 400 mg.
-    ACYCLOVIR_400: { mg: 400, perKg: 20, lo: 15, hi: 22, maxDose: 800, text: "20 mg/kg/dosis 4x sehari, maks 800 mg/dosis" },
+    // v0.12.3 (dokter: dosis paling minimal): tablet = bulat ke bawah dari 20 mg/kg x BB terendah rentang,
+    // lalu dibatasi dosis menurut umur (PEDIATRIC_AGE_MAX_DOSE) bila lebih kecil.
+    ACYCLOVIR_400: { mg: 400, perKg: 20, lo: 15, hi: 20, maxDose: 800, text: "maks 20 mg/kg/dosis 4x sehari; 2-5 th maks 400 mg, 6-11 th maks 800 mg" },
     // Antasida DOEN (Al(OH)3 200 mg + Mg(OH)2 200 mg): dalam tablet/kg.
     ANTASIDA_TABLET: { mg: 1, perKg: 0.025, lo: 0.02, hi: 0.03, maxDose: 1, text: "1/40 tablet/kg/dosis, maks 1 tablet" },
   };
@@ -395,6 +397,29 @@
     ANTASIDA_TABLET: 4,
     ACYCLOVIR_400: 2,
   };
+  // v0.12.3: dosis maksimal per kali menurut umur [umurDari, umurSampai(<), mg] (HSE Chickenpox
+  // guideline v2.1 / BNFc: 2-5 th 400 mg 4x, 6-11 th 800 mg 4x, 5 hari). Dipakai bila lebih kecil dari dosis per BB.
+  const PEDIATRIC_AGE_MAX_DOSE = {
+    ACYCLOVIR_400: [[2, 6, 400], [6, 12, 800], [12, 18, 800]],
+  };
+  // (pure, diuji) Batasi jumlah tablet racikan dengan dosis maksimal menurut umur.
+  function capIngredientsForAge(tpl, ageYears) {
+    if (!tpl || !Number.isFinite(ageYears)) return { tpl, capped: [] };
+    const n = racikanQtyFor(tpl);
+    const capped = [];
+    const ingredients = tpl.ingredients.map((i) => {
+      const rows = PEDIATRIC_AGE_MAX_DOSE[i.item];
+      const r = PEDIATRIC_DOSE_RULES[i.item];
+      const row = rows && r && rows.find(([a, b]) => ageYears >= a && ageYears < b);
+      if (!row) return i;
+      const maxQ = Math.floor((row[2] * n) / r.mg + 1e-9);
+      if (Number(i.quantity) <= maxQ) return i;
+      capped.push({ item: i.item, mg: row[2], from: row[0], to: row[1] - 1 });
+      return { ...i, quantity: String(maxQ) };
+    });
+    if (!capped.length) return { tpl, capped };
+    return { tpl: { ...tpl, title: `${tpl.title} (umur ${capped[0].from}-${capped[0].to} th: ${capped[0].mg} mg/dosis)`, ingredients }, capped };
+  }
   const DOSE_BANDS_KG = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 25, 28, 30, 32, 35, 38, 40, 45, 50];
   // v0.8.6 (permintaan dokter): bahan berjumlah minimal tetap per kelipatan 5 kg. (pure, diuji)
   const FIXED_MIN_ITEMS = ["GUAIFENESIN_100", "AMBROXOL_30", "DEXAMETHASONE_05", "CTM_4"];
@@ -4838,9 +4863,10 @@
           const st = stripIngredientsForAge(found.tpl, ageYears);
           if (!st.tpl.ingredients.length)
             return { medicines: [], racikans: [], note: `${item.label}: tidak untuk umur ini` };
+          const ac = capIngredientsForAge(st.tpl, ageYears);
           return {
             medicines: [],
-            racikans: [{ tpl: st.tpl }],
+            racikans: [{ tpl: ac.tpl }],
             ...(st.dropped.length ? { info: `${item.label}: ${st.names.join(", ")} tidak dimasukkan (umur <${ageLabelYears(Math.max(...st.dropped.map((k) => PEDIATRIC_MIN_AGE[k])))})` } : {}),
           };
         }
@@ -9962,6 +9988,8 @@ if (typeof module === "object" && module && module.exports) module.exports = cre
       TEMPLATE,
       RECIPE_TEMPLATES,
       RACIKAN_TEMPLATES,
+      capIngredientsForAge,
+      PEDIATRIC_AGE_MAX_DOSE,
       CHILD_SYRUP_SERIES,
       CHILD_PUYER_SERIES,
       SALEP_RACIKAN,

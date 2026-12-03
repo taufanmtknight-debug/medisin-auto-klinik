@@ -811,9 +811,21 @@ test("v0.12.2: Racikan Acyclovir anak 20 mg/kg/dosis, 20 bungkus (4x sehari 5 ha
     assert.ok(mg / t.band.minKg <= 22 + 1e-9, `${k} > 22 mg/kg di BB terendah`);
     assert.ok(mg / t.band.maxKg >= 15, `${k} < 15 mg/kg di BB tertinggi`);
   }
-  // 27,7 kg -> 26 tablet / 20 bungkus (520 mg)
+  // 27,7 kg -> template 25 tablet / 20 bungkus (500 mg, dosis minimal v0.12.3)
   const t = Object.values(T).find((x) => x.band && keys.includes(Object.keys(T).find((k) => T[k] === x)) && x.band.minKg < 27.7 && x.band.maxKg >= 27.7);
-  assert.equal(t.ingredients[0].quantity, "26");
+  assert.equal(t.ingredients[0].quantity, "25");
+  // v0.12.3: dosis paling minimal = min(20 mg/kg BB terendah rentang, dosis menurut umur 2-5 th 400 mg / 6-11 th 800 mg)
+  const it = api.MEDICATION_ITEMS_FLAT.find((x) => x.key === "ACYCLOVIR_RACIKAN_BARU");
+  const qty = (kg, age) => api.resolveMedicationItem(it, kg, age).racikans[0].tpl.ingredients[0].quantity;
+  assert.equal(qty(27.7, 4.9), "20"); // 400 mg/dosis
+  assert.equal(qty(12, 2.5), "11"); // 220 mg (per BB lebih kecil)
+  assert.equal(qty(38, 11), "35"); // 700 mg < 800
+  for (let kg = 10; kg <= 40; kg += 0.5)
+    for (const age of [2, 3.5, 5.9, 6, 8, 11.9, 13]) {
+      const mg = (Number(qty(kg, age)) * 400) / 20;
+      assert.ok(mg / kg <= 20 + 1e-9, `${kg} kg ${age} th: ${mg / kg} mg/kg`);
+      assert.ok(mg <= (age < 6 ? 400 : 800), `${kg} kg ${age} th: ${mg} mg`);
+    }
   assert.match(source, /key: "ACYCLOVIR_RACIKAN_BARU",\n\s+label: "Racikan Acyclovir — Anak \(BB\)",\n\s+type: "weight-racikan",\n\s+prefix: "BARU_ACYCLOVIR_",[\s\S]{0,120}minAgeYears: 2,/);
   assert.match(source, /key: "VARICELLA"[^\n]*\n[^\n]*child: \[[^\]]*"ACYCLOVIR_RACIKAN_BARU"\]/);
 });
