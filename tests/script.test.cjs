@@ -793,36 +793,36 @@ test("v0.9.1/0.9.2: racikan ranitidin & domperidon dinamai singkatan isinya", ()
   assert.equal(api.racikanShortName({ unit: "pulvis", ingredients: [{ item: "PARACETAMOL_500" }] }), "");
 });
 
-test("v0.12.2: Racikan Acyclovir anak 20 mg/kg/dosis, 20 bungkus (4x sehari 5 hari), maks 800 mg, >=2 th", () => {
+test("v0.12.2: Racikan Acyclovir anak 20 mg/kg/dosis, 12 bungkus (v0.12.4: 4x sehari 3 hari), maks 800 mg, >=2 th", () => {
   const T = api.RACIKAN_TEMPLATES;
   const keys = Object.keys(T).filter((k) => k.startsWith("BARU_ACYCLOVIR_"));
   assert.ok(keys.length >= 15);
   for (const k of keys) {
     const t = T[k];
-    assert.equal(t.compoundInstruction, "buat 20", k);
+    assert.equal(t.compoundInstruction, "buat 12", k);
     assert.equal(t.doseFreq, "4", k);
-    assert.equal(t.duration, "5", k);
+    assert.equal(t.duration, "3", k);
     assert.equal(t.ingredients.length, 1);
     assert.equal(t.ingredients[0].item, "ACYCLOVIR_400");
     const q = Number(t.ingredients[0].quantity);
     assert.ok(Number.isInteger(q) && q >= 1, k);
-    const mg = (q * 400) / 20;
+    const mg = (q * 400) / 12;
     assert.ok(mg <= 800, k);
     assert.ok(mg / t.band.minKg <= 22 + 1e-9, `${k} > 22 mg/kg di BB terendah`);
     assert.ok(mg / t.band.maxKg >= 15, `${k} < 15 mg/kg di BB tertinggi`);
   }
-  // 27,7 kg -> template 25 tablet / 20 bungkus (500 mg, dosis minimal v0.12.3)
+  // 27,7 kg -> template 15 tablet / 12 bungkus (500 mg, dosis minimal v0.12.3)
   const t = Object.values(T).find((x) => x.band && keys.includes(Object.keys(T).find((k) => T[k] === x)) && x.band.minKg < 27.7 && x.band.maxKg >= 27.7);
-  assert.equal(t.ingredients[0].quantity, "25");
+  assert.equal(t.ingredients[0].quantity, "15");
   // v0.12.3: dosis paling minimal = min(20 mg/kg BB terendah rentang, dosis menurut umur 2-5 th 400 mg / 6-11 th 800 mg)
   const it = api.MEDICATION_ITEMS_FLAT.find((x) => x.key === "ACYCLOVIR_RACIKAN_BARU");
   const qty = (kg, age) => api.resolveMedicationItem(it, kg, age).racikans[0].tpl.ingredients[0].quantity;
-  assert.equal(qty(27.7, 4.9), "20"); // 400 mg/dosis
-  assert.equal(qty(12, 2.5), "11"); // 220 mg (per BB lebih kecil)
-  assert.equal(qty(38, 11), "35"); // 700 mg < 800
+  assert.equal(qty(27.7, 4.9), "12"); // 400 mg/dosis
+  assert.equal(qty(12, 2.5), "6"); // 200 mg (per BB lebih kecil)
+  assert.equal(qty(38, 11), "21"); // 700 mg < 800
   for (let kg = 10; kg <= 40; kg += 0.5)
     for (const age of [2, 3.5, 5.9, 6, 8, 11.9, 13]) {
-      const mg = (Number(qty(kg, age)) * 400) / 20;
+      const mg = (Number(qty(kg, age)) * 400) / 12;
       assert.ok(mg / kg <= 20 + 1e-9, `${kg} kg ${age} th: ${mg / kg} mg/kg`);
       assert.ok(mg <= (age < 6 ? 400 : 800), `${kg} kg ${age} th: ${mg} mg`);
     }

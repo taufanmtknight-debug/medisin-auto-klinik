@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.4 — 2026-12-03
+
+- Racikan Acyclovir anak: **3 hari saja (permintaan dokter) = 12 bungkus pas**, 4x sehari. Dosis tetap paling minimal (v0.12.3). Contoh 27,7 kg umur 4 th 11 bln: 12 tablet / 12 bungkus = 400 mg per bungkus.
+
 ## v0.12.3 — 2026-12-03
 
 - Racikan Acyclovir anak: **dosis paling minimal** (permintaan dokter). Tablet = bulat ke bawah dari 20 mg/kg × BB terendah rentang (tidak pernah >20 mg/kg), lalu dibatasi dosis menurut umur bila lebih kecil: **2–5 th maks 400 mg/dosis, 6–11 th maks 800 mg/dosis** (HSE Chickenpox guideline v2.1/BNFc), tetap 4x sehari 5 hari = 20 bungkus. Contoh 27,7 kg umur 4 th 11 bln: 20 tablet / 20 bungkus = 400 mg (1 tablet per bungkus).

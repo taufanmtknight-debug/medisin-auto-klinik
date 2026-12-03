@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Medisin - AUTO KLINIK
 // @namespace    medisin-auto-klinik
-// @version      0.12.3
+// @version      0.12.4
 // @description  AUTO KLINIK untuk app.medisin.id — RESUME + DIAGNOSIS + RESEP, Resume, Paket Resep Golongan. Hanya mengisi; tidak pernah menekan SIMPAN/SUBMIT.
 // @author       taufanmtknight-debug
 // @match        https://app.medisin.id/*
@@ -37,7 +37,7 @@
 
   // Versi diambil dari header (GM_info) agar label launcher tidak pernah beda
   // dengan @version. Nilai cadangan WAJIB sama dengan @version (dicek oleh test).
-  const SCRIPT_VERSION_FALLBACK = "0.12.3";
+  const SCRIPT_VERSION_FALLBACK = "0.12.4";
   const VERSION =
     (typeof GM_info !== "undefined" && GM_info?.script?.version) ||
     SCRIPT_VERSION_FALLBACK;
@@ -568,7 +568,8 @@
       doseRules: { CETIRIZINE_10: { mg: 10, perKg: 0.083, lo: 0.067, hi: 0.1, maxDose: 3.33, text: "0,25 mg/kg/hari dibagi 3" } } },
     // v0.8.0 (permintaan dokter): puyer antasida anak >=4 tahun, 3x sehari sebelum makan.
     // v0.12.2 (permintaan dokter): racikan acyclovir anak (varisela) >=2 th, 20 mg/kg/dosis 4x sehari 5 hari = 20 bungkus.
-    { prefix: "BARU_ACYCLOVIR_", dosed: true, minKg: 10, fixedPacks: 20, title: "ACYCLOVIR ANAK", name: "acyclovir", maxKg: 40, duration: "5", doseFreq: "4", instruction: "setelah makan", items: ["ACYCLOVIR_400"] },
+    // v0.12.4 (dokter): 3 hari saja = 12 bungkus pas.
+    { prefix: "BARU_ACYCLOVIR_", dosed: true, minKg: 10, fixedPacks: 12, title: "ACYCLOVIR ANAK", name: "acyclovir", maxKg: 40, duration: "3", doseFreq: "4", instruction: "setelah makan", items: ["ACYCLOVIR_400"] },
     { prefix: "BARU_ANTASIDA_", dosed: true, minKg: 8, title: "ANTASIDA ANAK", name: "antasida", maxKg: 40, duration: "3", doseFreq: "3", instruction: "ac", items: ["ANTASIDA_TABLET"] },
   ];
 

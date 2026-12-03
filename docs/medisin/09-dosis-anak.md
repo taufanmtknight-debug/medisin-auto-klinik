@@ -42,6 +42,7 @@ Umur yang tidak terbaca dianggap belum cukup umur.
 
 - v0.12.2 (permintaan dokter): **Racikan Acyclovir** (varisela/zoster anak ≥2 th, BB 10–40 kg): acyclovir 400 mg, 20 mg/kg/dosis (15–22), maks 800 mg/dosis, 4x sehari 5 hari, **selalu 20 bungkus**; tablet bulat = 20 mg/kg × BB tengah rentang × 20 ÷ 400. Contoh: >25-28 kg = 26 tablet (520 mg/bungkus).
 - v0.12.3 (dokter: dosis paling minimal): tablet = bulat ke bawah 20 mg/kg × BB terendah rentang (>25-28 kg = 25 tablet), lalu dibatasi menurut umur: 2–5 th maks 400 mg/dosis (20 tablet/20 bungkus), 6–11 th maks 800 mg/dosis (HSE/BNFc).
+- v0.12.4 (dokter): lama 3 hari = **12 bungkus** (4x sehari); tablet = bulat ke bawah 20 mg/kg × BB terendah × 12 ÷ 400, dibatasi umur.
 
 ### Racikan ISPA — 3x sehari
 
