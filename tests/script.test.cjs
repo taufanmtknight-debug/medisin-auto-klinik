@@ -574,7 +574,7 @@ test("v10.0.9: obat batuk & puyer Ibuprofen anak (permintaan dokter)", () => {
 
 // v0.8.0 (permintaan dokter 2026-11-18): dosis anak per mg/kg & batas umur.
 test("v0.8.0: dosis anak per mg/kg, tablet BULAT, jumlah bungkus menyesuaikan", () => {
-  const S = { PARACETAMOL_500: 500, IBUPROFEN_400: 400, DOMPERIDONE_10: 10, CTM_4: 4, DEXAMETHASONE_05: 0.5, GUAIFENESIN_100: 100, AMBROXOL_30: 30, CETIRIZINE_10: 10, RANITIDINE_HCL: 150, ANTASIDA_TABLET: 1 };
+  const S = { PARACETAMOL_500: 500, IBUPROFEN_400: 400, DOMPERIDONE_10: 10, CTM_4: 4, DEXAMETHASONE_05: 0.5, GUAIFENESIN_100: 100, AMBROXOL_30: 30, CETIRIZINE_10: 10, RANITIDINE_HCL: 150, ANTASIDA_TABLET: 1, ACYCLOVIR_400: 400 };
   const check = (t, kg, label) => {
     const n = api.racikanQtyFor(t);
     assert.ok(n >= 10 && n <= 30, `${label}: ${n} bungkus`);
@@ -791,4 +791,29 @@ test("v0.9.1/0.9.2: racikan ranitidin & domperidon dinamai singkatan isinya", ()
   assert.equal(it("MUAL_MUNTAH_RACIKAN_BARU").label, "Racikan Domperidon");
   // Racikan 1 obat lain tetap memakai nama lama.
   assert.equal(api.racikanShortName({ unit: "pulvis", ingredients: [{ item: "PARACETAMOL_500" }] }), "");
+});
+
+test("v0.12.2: Racikan Acyclovir anak 20 mg/kg/dosis, 20 bungkus (4x sehari 5 hari), maks 800 mg, >=2 th", () => {
+  const T = api.RACIKAN_TEMPLATES;
+  const keys = Object.keys(T).filter((k) => k.startsWith("BARU_ACYCLOVIR_"));
+  assert.ok(keys.length >= 15);
+  for (const k of keys) {
+    const t = T[k];
+    assert.equal(t.compoundInstruction, "buat 20", k);
+    assert.equal(t.doseFreq, "4", k);
+    assert.equal(t.duration, "5", k);
+    assert.equal(t.ingredients.length, 1);
+    assert.equal(t.ingredients[0].item, "ACYCLOVIR_400");
+    const q = Number(t.ingredients[0].quantity);
+    assert.ok(Number.isInteger(q) && q >= 1, k);
+    const mg = (q * 400) / 20;
+    assert.ok(mg <= 800, k);
+    assert.ok(mg / t.band.minKg <= 22 + 1e-9, `${k} > 22 mg/kg di BB terendah`);
+    assert.ok(mg / t.band.maxKg >= 15, `${k} < 15 mg/kg di BB tertinggi`);
+  }
+  // 27,7 kg -> 26 tablet / 20 bungkus (520 mg)
+  const t = Object.values(T).find((x) => x.band && keys.includes(Object.keys(T).find((k) => T[k] === x)) && x.band.minKg < 27.7 && x.band.maxKg >= 27.7);
+  assert.equal(t.ingredients[0].quantity, "26");
+  assert.match(source, /key: "ACYCLOVIR_RACIKAN_BARU",\n\s+label: "Racikan Acyclovir — Anak \(BB\)",\n\s+type: "weight-racikan",\n\s+prefix: "BARU_ACYCLOVIR_",[\s\S]{0,120}minAgeYears: 2,/);
+  assert.match(source, /key: "VARICELLA"[^\n]*\n[^\n]*child: \[[^\]]*"ACYCLOVIR_RACIKAN_BARU"\]/);
 });

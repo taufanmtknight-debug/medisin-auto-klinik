@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Medisin - AUTO KLINIK
 // @namespace    medisin-auto-klinik
-// @version      0.12.1
+// @version      0.12.2
 // @description  AUTO KLINIK untuk app.medisin.id — RESUME + DIAGNOSIS + RESEP, Resume, Paket Resep Golongan. Hanya mengisi; tidak pernah menekan SIMPAN/SUBMIT.
 // @author       taufanmtknight-debug
 // @match        https://app.medisin.id/*
@@ -37,7 +37,7 @@
 
   // Versi diambil dari header (GM_info) agar label launcher tidak pernah beda
   // dengan @version. Nilai cadangan WAJIB sama dengan @version (dicek oleh test).
-  const SCRIPT_VERSION_FALLBACK = "0.12.1";
+  const SCRIPT_VERSION_FALLBACK = "0.12.2";
   const VERSION =
     (typeof GM_info !== "undefined" && GM_info?.script?.version) ||
     SCRIPT_VERSION_FALLBACK;
@@ -378,6 +378,9 @@
     AMBROXOL_30: { mg: 30, perKg: 0.5, lo: 0.35, hi: 0.75, maxDose: 30, text: "dosis minimal 0,5 mg/kg/dosis (10 kg = 2 tab/12 bungkus)" },
     CETIRIZINE_10: { mg: 10, perKg: 0.25, lo: 0.2, hi: 0.3, maxDose: 10, text: "0,25 mg/kg/hari 1x sehari" },
     RANITIDINE_HCL: { mg: 150, perKg: 1.5, lo: 1.2, hi: 2, maxDose: 150, text: "1,5 mg/kg/dosis 2x sehari" },
+    // v0.12.2 (permintaan dokter): acyclovir varisela 20 mg/kg/dosis 4x sehari 5 hari, maks 800 mg/dosis
+    // (AAFP/AAP; monograf Aciclovir PCH WA). Tablet 400 mg.
+    ACYCLOVIR_400: { mg: 400, perKg: 20, lo: 15, hi: 22, maxDose: 800, text: "20 mg/kg/dosis 4x sehari, maks 800 mg/dosis" },
     // Antasida DOEN (Al(OH)3 200 mg + Mg(OH)2 200 mg): dalam tablet/kg.
     ANTASIDA_TABLET: { mg: 1, perKg: 0.025, lo: 0.02, hi: 0.03, maxDose: 1, text: "1/40 tablet/kg/dosis, maks 1 tablet" },
   };
@@ -390,6 +393,7 @@
     DOMPERIDONE_SYRUP: 0.5,
     RANITIDINE_HCL: 2,
     ANTASIDA_TABLET: 4,
+    ACYCLOVIR_400: 2,
   };
   const DOSE_BANDS_KG = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 25, 28, 30, 32, 35, 38, 40, 45, 50];
   // v0.8.6 (permintaan dokter): bahan berjumlah minimal tetap per kelipatan 5 kg. (pure, diuji)
@@ -433,10 +437,11 @@
   // v0.8.0 (koreksi dokter): Medisin hanya menerima jumlah tablet BULAT. Maka jumlah
   // bungkus (10-30) yang disesuaikan: dipilih jumlah bungkus terkecil yang membuat
   // semua bahan dekat target (±15%), dosis di BB terendah tidak melebihi batas atas. (pure, diuji)
-  function dosedRacikanPlan(items, band, rules = {}) {
+  // fixedPacks (v0.12.2): jumlah bungkus tetap (mis. acyclovir 4x sehari 5 hari = 20).
+  function dosedRacikanPlan(items, band, rules = {}, fixedPacks = 0) {
     const gm = Math.sqrt(band.minKg * band.maxKg);
     let best = null;
-    for (let n = 10; n <= 30; n++) {
+    for (let n = fixedPacks || 10; n <= (fixedPacks || 30); n++) {
       let ok = true;
       let worst = 0;
       const qty = {};
@@ -474,7 +479,7 @@
     return best ? { n: best.n, qty: best.qty } : null;
   }
   function buildDosedRacikan(base, items, band) {
-    const plan = dosedRacikanPlan(items, band, base.doseRules || {});
+    const plan = dosedRacikanPlan(items, band, base.doseRules || {}, base.fixedPacks || 0);
     if (!plan) return null;
     const freq = Number(base.doseFreq) || 1;
     return {
@@ -537,6 +542,8 @@
     { prefix: "BARU_BAPIL_AMB_CTZ_", dosed: true, minKg: 4, title: "AMB-CTZ-DEXA", name: "batuk pilek amb ctz", maxKg: 40, duration: "3", doseFreq: "3", instruction: "setelah makan", items: ["AMBROXOL_30", "CETIRIZINE_10", "DEXAMETHASONE_05"],
       doseRules: { CETIRIZINE_10: { mg: 10, perKg: 0.083, lo: 0.067, hi: 0.1, maxDose: 3.33, text: "0,25 mg/kg/hari dibagi 3" } } },
     // v0.8.0 (permintaan dokter): puyer antasida anak >=4 tahun, 3x sehari sebelum makan.
+    // v0.12.2 (permintaan dokter): racikan acyclovir anak (varisela) >=2 th, 20 mg/kg/dosis 4x sehari 5 hari = 20 bungkus.
+    { prefix: "BARU_ACYCLOVIR_", dosed: true, minKg: 10, fixedPacks: 20, title: "ACYCLOVIR ANAK", name: "acyclovir", maxKg: 40, duration: "5", doseFreq: "4", instruction: "setelah makan", items: ["ACYCLOVIR_400"] },
     { prefix: "BARU_ANTASIDA_", dosed: true, minKg: 8, title: "ANTASIDA ANAK", name: "antasida", maxKg: 40, duration: "3", doseFreq: "3", instruction: "ac", items: ["ANTASIDA_TABLET"] },
   ];
 
@@ -562,7 +569,7 @@
   for (const s of CHILD_PUYER_SERIES.filter((x) => x.dosed)) {
     for (const band of dosedBands(s.maxKg, s.minKg)) {
       const key = s.prefix + bandKey(band);
-      const tpl = buildDosedRacikan({ ...RACIKAN_TEMPLATES[key], ...(s.doseRules ? { doseRules: s.doseRules } : {}), ...(s.shortName ? { shortName: true } : {}) }, s.items.map((it) => (typeof it === "string" ? it : it.item)), band);
+      const tpl = buildDosedRacikan({ ...RACIKAN_TEMPLATES[key], ...(s.doseRules ? { doseRules: s.doseRules } : {}), ...(s.shortName ? { shortName: true } : {}), ...(s.fixedPacks ? { fixedPacks: s.fixedPacks } : {}) }, s.items.map((it) => (typeof it === "string" ? it : it.item)), band);
       if (tpl) RACIKAN_TEMPLATES[key] = tpl;
       else delete RACIKAN_TEMPLATES[key];
     }
@@ -1023,6 +1030,15 @@
           population: "child",
         },
         {
+          key: "ACYCLOVIR_RACIKAN_BARU",
+          label: "Racikan Acyclovir — Anak (BB)",
+          type: "weight-racikan",
+          prefix: "BARU_ACYCLOVIR_",
+          title: "RACIKAN ACYCLOVIR",
+          population: "child",
+          minAgeYears: 2,
+        },
+        {
           key: "CEFADROXIL_500_DEWASA",
           label: "Cefadroxil monohydrate 500 mg",
           type: "recipe-inline",
@@ -1293,7 +1309,7 @@
       ["NYERI_DEMAM", "Analgesik / NSAID", ["PARACETAMOL_DEWASA", "PARACETAMOL_ANAK", "IBUPROFEN_400", "IBUPROFEN_ANAK", "DICLOFENAC_50", "ASAM_MEFENAMAT_500_DEWASA"]],
       ["BATUK_PILEK", "Batuk-Pilek", ["ISPA_ANAK", "BAPIL_2_ANAK", "BAPIL_CETIRIZIN_ANAK", "BAPIL_AMB_CTZ_ANAK", "AMBROXOL_30_DEWASA", "GUAIFENESIN_100_DEWASA", "ALPARA_DEWASA"]],
       ["ALERGI_STEROID", "Antihistamin / Kortikosteroid", ["CETIRIZINE_10_DEWASA", "CETIRIZINE_RACIKAN_BARU", "LORATADINE_10_DEWASA", "CTM_4_DEWASA", "DEXAMETHASONE_05", "METHYLPREDNISOLONE_4_DEWASA"]],
-      ["ANTIINFEKSI", "Antibiotik / Antivirus", ["AMOXICILLIN_500_DEWASA", "AMOXICILLIN_SYRUP", "AMOXICILLIN_500_RACIKAN_BARU", "CEFADROXIL_500_DEWASA", "CEFADROXIL_SYRUP", "CEFADROXIL_PUYER_ANAK", "CIPROFLOXACIN_500_DEWASA", "METRONIDAZOLE_500_DEWASA", "ACYCLOVIR_400_DEWASA"]],
+      ["ANTIINFEKSI", "Antibiotik / Antivirus", ["AMOXICILLIN_500_DEWASA", "AMOXICILLIN_SYRUP", "AMOXICILLIN_500_RACIKAN_BARU", "CEFADROXIL_500_DEWASA", "CEFADROXIL_SYRUP", "CEFADROXIL_PUYER_ANAK", "CIPROFLOXACIN_500_DEWASA", "METRONIDAZOLE_500_DEWASA", "ACYCLOVIR_400_DEWASA", "ACYCLOVIR_RACIKAN_BARU"]],
       ["SALURAN_CERNA", "Saluran Cerna", ["ANTASIDA_DEWASA", "ANTASIDA_ANAK", "ANTASIDA_SYRUP_ANAK", "ANTASIDA_PUYER_ANAK", "OMEPRAZOLE_20_DEWASA", "AKITA", "DOMPERIDONE_10_DEWASA", "DOMPERIDONE_SYRUP", "SCOPMA_DEWASA", "LAMBUNG_MUAL_RACIKAN_BARU", "MUAL_MUNTAH_RACIKAN_BARU", "ORALIT_ANAK", "ZINC_ANAK", "SUPERHOID_SUPP"]],
       ["KRONIS", "Obat Kronis (HT, DM, Kolesterol, Asam Urat)", ["AMLODIPINE_5", "AMLODIPINE_10", "CAPTOPRIL_12_5", "CAPTOPRIL_25", "METFORMIN_500", "GLIMEPIRIDE_1", "GLIMEPIRIDE_2", "SIMVASTATIN_10", "ALLOPURINOL_100"]],
       ["VITAMIN_SARAF", "Vitamin / Saraf", ["VITAMIN_B_COMPLEX", "CALCIUM_500", "TABLET_TAMBAH_DARAH", "MECOBALAMIN_500_DEWASA", "BETAHISTIN_6_DEWASA"]],
@@ -1675,9 +1691,9 @@
     { key: "PANU", label: "Pitiriasis versikolor (panu)", icd: ["B36.0"], query: "pityriasis versicolor",
       adult: ["MICONAZOLE_SALEP"], child: ["MICONAZOLE_SALEP"] },
     { key: "VARICELLA", label: "Varisela (cacar air)", icd: ["B01.9", "B01"], query: "varicella",
-      adult: ["PARACETAMOL_DEWASA", "CETIRIZINE_10_DEWASA"], child: ["PARACETAMOL_ANAK", "CETIRIZINE_RACIKAN_BARU"] },
+      adult: ["PARACETAMOL_DEWASA", "CETIRIZINE_10_DEWASA"], child: ["PARACETAMOL_ANAK", "CETIRIZINE_RACIKAN_BARU", "ACYCLOVIR_RACIKAN_BARU"] },
     { key: "ZOSTER", label: "Herpes zoster", icd: ["B02.9", "B02"], query: "zoster",
-      adult: ["ACYCLOVIR_400_DEWASA", "PARACETAMOL_DEWASA"], child: [] },
+      adult: ["ACYCLOVIR_400_DEWASA", "PARACETAMOL_DEWASA"], child: ["ACYCLOVIR_RACIKAN_BARU"] },
     { key: "STOMATITIS", label: "Stomatitis (sariawan)", icd: ["K12.0", "K12.1"], query: "stomatitis",
       adult: [], child: [] },
     { key: "OA_GENU", label: "Osteoartritis lutut", icd: ["M17.9", "M17"], query: "gonarthrosis",

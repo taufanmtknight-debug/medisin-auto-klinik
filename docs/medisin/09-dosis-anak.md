@@ -40,6 +40,8 @@ Umur yang tidak terbaca dianggap belum cukup umur.
 - v0.8.8 (koreksi dokter): **CTM juga dosis minimal**: ~0,08 mg/kg/dosis, dibulatkan ke bawah, maks 1 tablet per kelipatan 5 kg (20 kg = maks 4 tablet) dan maks 2 mg/dosis.
 
 
+- v0.12.2 (permintaan dokter): **Racikan Acyclovir** (varisela/zoster anak ≥2 th, BB 10–40 kg): acyclovir 400 mg, 20 mg/kg/dosis (15–22), maks 800 mg/dosis, 4x sehari 5 hari, **selalu 20 bungkus**; tablet bulat = 20 mg/kg × BB tengah rentang × 20 ÷ 400. Contoh: >25-28 kg = 26 tablet (520 mg/bungkus).
+
 ### Racikan ISPA — 3x sehari
 
 | BB | Bungkus | Guaifenesin (tab) | CTM (tab) | Dexa (tab) | Per bungkus |

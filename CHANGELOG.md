@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.12.2 — 2026-12-03
+
+- **Racikan Acyclovir — Anak (BB)** (permintaan dokter, kasus varisela): BPJS -- ACYCLOVIR 400 MG, 20 mg/kg/dosis (rentang 15–22, maks 800 mg/dosis), **4x sehari 5 hari = 20 bungkus** (jumlah bungkus tetap), umur ≥ 2 th, BB 10–40 kg. Contoh 27,7 kg: 26 tablet / 20 bungkus = 520 mg/bungkus. Acuan: AAFP (AAP) & monograf Aciclovir PCH WA.
+- Ada di grup Antibiotik / Antivirus, dan jadi **saran** untuk diagnosis Varisela (anak) dan Herpes zoster (anak).
+
 ## v0.12.1 — 2026-11-30
 
 - Status gizi anak: ditambah baris **IDAI (CDC 2000)** sesuai Rekomendasi IDAI Asuhan Nutrisi Pediatrik 2011 (pilihan acuan diserahkan dokter ke Claude). Anak >5–18 th: BB/TB **% BB ideal** (Waterlow; <70 gizi buruk, 70–90 gizi kurang, >90–110 normal, >110–120 overweight, >120 obesitas; BB ideal = median BB CDC pada umur-tinggi). Bila >110% → **IMT/U CDC 2000** jadi penentu (>P85–P95 overweight, >P95 obesitas). Anak 2–5 th: IMT/U CDC bila BB/TB WHO > +1 SD.
