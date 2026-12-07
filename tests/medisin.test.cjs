@@ -650,12 +650,12 @@ test("surat sakit & pasien berikutnya: tanggal dan baris antrean", () => {
   assert.equal(api.nextWaitingRow([rows[0]], "X"), null);
 });
 
-test("jalan otomatis: bisa dimatikan & dinyalakan (disimpan di localStorage)", () => {
+test("jalan otomatis: bawaan MATI (v0.12.6), bisa dinyalakan & dimatikan (disimpan di localStorage)", () => {
   const a = makeApp();
   a.api.toggleAutoRun();
-  assert.equal(a.storage.get("auto-klinik-medisin:otomatis"), "0");
+  assert.equal(a.storage.get("auto-klinik-medisin:jalan-otomatis"), "1");
   a.api.toggleAutoRun();
-  assert.equal(a.storage.get("auto-klinik-medisin:otomatis"), "1");
+  assert.equal(a.storage.get("auto-klinik-medisin:jalan-otomatis"), "0");
 });
 
 

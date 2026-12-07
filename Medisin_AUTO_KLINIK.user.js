@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Medisin - AUTO KLINIK
 // @namespace    medisin-auto-klinik
-// @version      0.12.5
+// @version      0.12.6
 // @description  AUTO KLINIK untuk app.medisin.id — RESUME + DIAGNOSIS + RESEP, Resume, Paket Resep Golongan. Hanya mengisi; tidak pernah menekan SIMPAN/SUBMIT.
 // @author       taufanmtknight-debug
 // @match        https://app.medisin.id/*
@@ -38,7 +38,7 @@
 
   // Versi diambil dari header (GM_info) agar label launcher tidak pernah beda
   // dengan @version. Nilai cadangan WAJIB sama dengan @version (dicek oleh test).
-  const SCRIPT_VERSION_FALLBACK = "0.12.5";
+  const SCRIPT_VERSION_FALLBACK = "0.12.6";
   const VERSION =
     (typeof GM_info !== "undefined" && GM_info?.script?.version) ||
     SCRIPT_VERSION_FALLBACK;
@@ -8985,15 +8985,17 @@ if (typeof module === "object" && module && module.exports) module.exports = cre
   // (dipanggil MAIN_MENU sebelum bagian ini dimuat -> tanpa const)
   function autoRunEnabled() {
     try {
-      return localStorage.getItem("auto-klinik-medisin:otomatis") !== "0";
+      // v0.12.6 (permintaan dokter): bawaan MATI; jalan hanya bila dokter menyalakan JALAN OTOMATIS.
+      // Kunci baru agar perangkat yang dulu NYALA ikut mati.
+      return localStorage.getItem("auto-klinik-medisin:jalan-otomatis") === "1";
     } catch (_) {
-      return true;
+      return false;
     }
   }
   function toggleAutoRun() {
     const on = !autoRunEnabled();
     try {
-      localStorage.setItem("auto-klinik-medisin:otomatis", on ? "1" : "0");
+      localStorage.setItem("auto-klinik-medisin:jalan-otomatis", on ? "1" : "0");
     } catch (_) {}
     // Menu tetap terbuka; tombol berganti warna (hijau = NYALA, abu-abu = MATI).
     const b = document.getElementById("auto-klinik-otomatis");

@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.6 — 2026-12-07
+
+- **RESUME + DIAGNOSIS + RESEP tidak lagi jalan sendiri** saat membuka pasien (permintaan dokter). Hanya jalan bila tombolnya diklik. Jalan otomatis sekarang **MATI bawaan di semua perangkat** (kunci localStorage baru `auto-klinik-medisin:jalan-otomatis`, sehingga perangkat yang dulu NYALA ikut mati). Masih bisa dinyalakan lewat menu JALAN OTOMATIS.
+
 ## v0.12.5 — 2026-12-07
 
 - **Chromium di Linux (tablet Samsung)** (permintaan dokter):
