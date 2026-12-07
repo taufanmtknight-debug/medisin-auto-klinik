@@ -829,3 +829,12 @@ test("v0.12.2: Racikan Acyclovir anak 20 mg/kg/dosis, 12 bungkus (v0.12.4: 4x se
   assert.match(source, /key: "ACYCLOVIR_RACIKAN_BARU",\n\s+label: "Racikan Acyclovir — Anak \(BB\)",\n\s+type: "weight-racikan",\n\s+prefix: "BARU_ACYCLOVIR_",[\s\S]{0,120}minAgeYears: 2,/);
   assert.match(source, /key: "VARICELLA"[^\n]*\n[^\n]*child: \[[^\]]*"ACYCLOVIR_RACIKAN_BARU"\]/);
 });
+
+test("v0.12.5: Chromium/Tampermonkey: konteks halaman (@grant none, @sandbox raw), aman bila <html> belum ada", () => {
+  const meta = readHeader(source);
+  assert.equal(meta.grant[0], "none");
+  assert.equal(meta.sandbox[0], "raw");
+  assert.match(source, /if \(!document\.documentElement\) return void setTimeout\(start, 10\);/);
+  assert.match(source, /const p = document\.head \|\| document\.documentElement;\n\s+if \(p\) p\.appendChild\(style\);\n\s+else setTimeout\(put, 10\);/);
+  assert.match(source, /max-height:var\(--ak-sub-max/);
+});

@@ -1,14 +1,15 @@
 // ==UserScript==
 // @name         Medisin - AUTO KLINIK
 // @namespace    medisin-auto-klinik
-// @version      0.12.4
+// @version      0.12.5
 // @description  AUTO KLINIK untuk app.medisin.id — RESUME + DIAGNOSIS + RESEP, Resume, Paket Resep Golongan. Hanya mengisi; tidak pernah menekan SIMPAN/SUBMIT.
 // @author       taufanmtknight-debug
 // @match        https://app.medisin.id/*
 // @run-at       document-start
 // @noframes
 // @inject-into  page
-// @grant        GM_addStyle
+// @sandbox      raw
+// @grant        none
 // @homepageURL  https://github.com/taufanmtknight-debug/medisin-auto-klinik
 // @updateURL    https://raw.githubusercontent.com/taufanmtknight-debug/medisin-auto-klinik/claude/project-thread-cg0a4l/Medisin_AUTO_KLINIK.user.js
 // @downloadURL  https://raw.githubusercontent.com/taufanmtknight-debug/medisin-auto-klinik/claude/project-thread-cg0a4l/Medisin_AUTO_KLINIK.user.js
@@ -37,7 +38,7 @@
 
   // Versi diambil dari header (GM_info) agar label launcher tidak pernah beda
   // dengan @version. Nilai cadangan WAJIB sama dengan @version (dicek oleh test).
-  const SCRIPT_VERSION_FALLBACK = "0.12.4";
+  const SCRIPT_VERSION_FALLBACK = "0.12.5";
   const VERSION =
     (typeof GM_info !== "undefined" && GM_info?.script?.version) ||
     SCRIPT_VERSION_FALLBACK;
@@ -50,7 +51,14 @@
       : (css) => {
           const style = document.createElement("style");
           style.textContent = css;
-          (document.head || document.documentElement).appendChild(style);
+          // v0.12.5: di document-start <html> bisa belum ada (Tampermonkey/Chromium) -> tunggu.
+          const put = () => {
+            const p = document.head || document.documentElement;
+            if (p) p.appendChild(style);
+            else setTimeout(put, 10);
+          };
+          put();
+          return style;
         };
 
   // ============================================================
@@ -8327,6 +8335,12 @@ if (typeof module === "object" && module && module.exports) module.exports = cre
       ev.stopPropagation();
       const isOpen = submenu.classList.toggle("ak-open");
       submenu.classList.toggle("ak-offpage", !isMedicalRecordCreatePage());
+      // v0.12.5: batasi tinggi menu ke ruang yang tersedia di arah menu dibuka.
+      if (isOpen) {
+        const r = box.querySelector("#auto-klinik-main").getBoundingClientRect();
+        const space = box.classList.contains("ak-pos-top") ? window.innerHeight - r.bottom : r.top;
+        submenu.style.setProperty("--ak-sub-max", `${Math.max(160, Math.floor(space - 20))}px`);
+      }
       submenu.setAttribute("aria-hidden", isOpen ? "false" : "true");
     });
 
@@ -8396,7 +8410,8 @@ if (typeof module === "object" && module && module.exports) module.exports = cre
     #auto-klinik-submenu{display:none!important;}
     #auto-klinik-submenu.ak-open{display:flex!important;flex-direction:column!important;gap:6px!important;
       width:min(300px,calc(100vw - 24px))!important;padding:8px!important;border:1px solid #e2e8f0!important;border-radius:16px!important;
-      background:#fff!important;box-shadow:0 14px 36px rgba(15,23,42,.2)!important;box-sizing:border-box!important;}
+      background:#fff!important;box-shadow:0 14px 36px rgba(15,23,42,.2)!important;box-sizing:border-box!important;
+      max-height:var(--ak-sub-max,calc(100vh - 80px))!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}
     #auto-klinik-submenu .ak-sub-head{display:flex!important;justify-content:space-between!important;align-items:center!important;
       padding:4px 6px 2px!important;font:700 11px/1.3 ${AK_FONT}!important;color:#64748b!important;letter-spacing:.5px!important;text-transform:uppercase!important;}
     #auto-klinik-submenu .ak-sub-note{display:none!important;}
@@ -9895,6 +9910,8 @@ if (typeof module === "object" && module && module.exports) module.exports = cre
   `;
 
   function start() {
+    // v0.12.5: tunggu <html> ada (document-start sangat awal di Chromium/Tampermonkey).
+    if (!document.documentElement) return void setTimeout(start, 10);
     // v10.0.8: cegah eksekusi ganda bila ada dua salinan script aktif.
     const root = document.documentElement;
     if (root?.hasAttribute("data-auto-klinik")) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.12.5 — 2026-12-07
+
+- **Chromium di Linux (tablet Samsung)** (permintaan dokter):
+  - Header `@grant none` + `@sandbox raw`: script selalu berjalan di konteks halaman, baik di Violentmonkey maupun **Tampermonkey** (Chromium baru tidak lagi mendukung ekstensi MV2 seperti Violentmonkey). Gaya tampilan dipasang sendiri tanpa GM_addStyle.
+  - Perbaikan: script tidak jalan bila dimuat sebelum `<html>` ada (terjadi di Chromium/Tampermonkey saat document-start) — sekarang menunggu.
+  - Menu AUTO KLINIK tidak terpotong di layar landscape pendek (mis. 1280×800): tinggi menu menyesuaikan ruang dan bisa digulir.
+- Diuji di Chromium (UA Linux aarch64) 1280×800 & 800×1280 dengan layar sentuh dan CPU diperlambat 6×: script siap ±150 ms, tombol muncul, ketuk membuka menu, geser tombol dengan jari tersimpan, tanpa error.
+
 ## v0.12.4 — 2026-12-03
 
 - Racikan Acyclovir anak: **3 hari saja (permintaan dokter) = 12 bungkus pas**, 4x sehari. Dosis tetap paling minimal (v0.12.3). Contoh 27,7 kg umur 4 th 11 bln: 12 tablet / 12 bungkus = 400 mg per bungkus.
